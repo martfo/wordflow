@@ -21,4 +21,17 @@ public enum LevelMeter {
     public static func containsSpeech(_ samples: [Float]) -> Bool {
         level(of: samples) >= speechThreshold
     }
+
+    /// Largest absolute sample value, 0 to 1.
+    public static func peak(of samples: [Float]) -> Float {
+        samples.reduce(Float(0)) { max($0, abs($1)) }
+    }
+
+    /// True when a recording holds samples but every one is exactly zero. A live
+    /// microphone always picks up some room noise, so exact zeros mean the device
+    /// delivered no signal at all (AirPods that stay connected but stop sending
+    /// sound, a webcam mic in standby), not that the room was quiet.
+    public static func isDigitalSilence(_ samples: [Float]) -> Bool {
+        !samples.isEmpty && samples.allSatisfy { $0 == 0 }
+    }
 }

@@ -35,4 +35,17 @@ struct AC_2_AudioTests {
         #expect(LevelMeter.containsSpeech(loud))
         #expect(!LevelMeter.containsSpeech(quiet))
     }
+
+    @Test("a mic that sends only exact zeros is told apart from a quiet room")
+    func test_digital_silence() {
+        #expect(LevelMeter.isDigitalSilence([Float](repeating: 0, count: 16_000)))
+        // Faint room noise is a working mic, however quiet.
+        #expect(!LevelMeter.isDigitalSilence([Float](repeating: 0.0001, count: 16_000)))
+        var oneSample = [Float](repeating: 0, count: 16_000)
+        oneSample[8_000] = 0.001
+        #expect(!LevelMeter.isDigitalSilence(oneSample))
+        // No audio at all is a different fault (the no-audio timeout covers it).
+        #expect(!LevelMeter.isDigitalSilence([]))
+        #expect(LevelMeter.peak(of: [0.1, -0.4, 0.2]) == 0.4)
+    }
 }

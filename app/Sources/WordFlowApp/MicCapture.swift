@@ -42,6 +42,8 @@ final class MicCapture: ObservableObject {
     nonisolated(unsafe) var onSpeech: (() -> Void)?
     nonisolated(unsafe) private var sawFirstBuffer = false
     nonisolated(unsafe) private var sawSpeech = false
+    /// The name of the device the last dictation opened, for notices.
+    nonisolated(unsafe) private(set) var openedDeviceName: String?
 
     init() {
         receiver.onSamples = { [weak self] mono, rate in self?.consume(mono, rate: rate) }
@@ -134,6 +136,7 @@ final class MicCapture: ObservableObject {
             wfLog("capture runtime error: \(error?.localizedDescription ?? "unknown")")
         }
         self.session = session
+        openedDeviceName = device.localizedName
         wfLog("capture start: \(device.localizedName) [\(device.uniqueID)] running")
     }
 
@@ -183,7 +186,8 @@ final class MicCapture: ObservableObject {
         sampleQueue.sync {}   // let any in-flight buffer callback finish
         let result = accumulationQueue.sync { samples }
         let flowed = accumulationQueue.sync { sawFirstBuffer }
-        wfLog("capture stop: samples=\(result.count) sawAudio=\(flowed)")
+        let peak = String(format: "%.4f", LevelMeter.peak(of: result))
+        wfLog("capture stop: samples=\(result.count) sawAudio=\(flowed) peak=\(peak)")
         return result
     }
 

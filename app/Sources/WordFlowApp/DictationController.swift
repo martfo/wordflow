@@ -264,6 +264,19 @@ final class DictationController: ObservableObject {
         let locked = wasLockedAtStop
         Task {
             let samples = await capture.stop()
+            // Exact zeros mean the mic delivered no signal at all, not a quiet
+            // room. Say so plainly instead of the vague "Nothing heard", and do
+            // not send dead audio to the backend.
+            if LevelMeter.isDigitalSilence(samples) {
+                let mic = capture.openedDeviceName.map { "“\($0)”" } ?? "The microphone"
+                wfLog("capture: digital silence from \(mic), not transcribed")
+                insertionQueue.complete(sequence, text: nil)
+                inFlight = max(0, inFlight - 1)
+                let message = "\(mic) sent only silence. Reconnect it, or pick another mic."
+                flash(message)
+                finishWithNotice(message)
+                return
+            }
             let wav = AudioWAV.wav(from: samples).base64EncodedString()
             var notice = "Nothing heard."
             do {

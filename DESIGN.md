@@ -198,7 +198,12 @@ tick; the clock is injected so the whole machine is tested without hardware. Sta
   fails a single dictation rather than crashing.
 - If no audio arrives within 3 s of `starting`, the controller drops the pill and says which
   mic gave nothing ("pick another mic, or Restart WordFlow"). Capture start, first buffer,
-  runtime errors and stop are logged to `logs/hotkey.log` in the data folder for diagnosis.
+  runtime errors and stop (with the peak level) are logged to `logs/hotkey.log` in the data
+  folder for diagnosis.
+- A recording of only exact zeros (`LevelMeter.isDigitalSilence`) means the mic delivered no
+  signal — AirPods can stay connected yet send nothing until reconnected — since a live mic
+  always picks up room noise. It is not sent to the backend; the pill names the mic and says
+  to reconnect it or pick another, instead of the vague "Nothing heard".
 - The pill's `listening` state is driven by the *first real audio buffer*, not by key-down, so
   the first word is never clipped (AC-1.6), worst case a Bluetooth mic's start-up delay. The
   buffer is complete from that first callback onwards.
